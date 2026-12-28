@@ -1,0 +1,11 @@
+import {cards,defaults,demo,library,shuffle,themes,type Song} from './game'
+import {get} from 'idb-keyval'
+export function setup(t=0){return {t,name:themes[t],songs:t===14?[] as Song[]:demo(t),known:library(t),size:3,count:20,style:t?'Фиолетовый':'Праздничный',artist:true,per:2,logo:'',settings:defaults}}
+export type Setup=ReturnType<typeof setup>
+export function create(p:Setup){return {...p,pack:cards(p.songs,p.size,p.count),queue:shuffle(p.songs),index:0,round:0,heard:[] as string[],prizes:[] as string[],reveal:!p.settings.guess,id:crypto.randomUUID()}}
+export type Game=ReturnType<typeof create>
+export async function url(song:Song){if(!song.source)throw Error('Добавьте аудио');if(song.source.startsWith('./demo/'))return song.source
+const f=await get(song.source);if(!f)throw Error('Файл недоступен');return URL.createObjectURL(f)}
+export function probe(src:string){return new Promise<number>((resolve,reject)=>{const a=new Audio();a.onloadedmetadata=()=>resolve(a.duration);a.onerror=()=>reject(Error('Не удалось прочитать аудио'));a.src=src})}
+export function read<T>(key:string,fallback:T):T{return JSON.parse(localStorage.getItem(key)||'null')??fallback}
+export function save(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value))}catch{alert('Нет места для сохранения. Уменьшите логотип или комплект.')}}
