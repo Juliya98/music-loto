@@ -45,7 +45,7 @@ Playwright использует запущенный сервер на 3000 ил
 
 В свежем локальном клоне без origin с доступом GitHub CLI можно выполнить gh repo create music-loto --private --source=. --remote=origin --push. Для готового пустого репозитория добавьте его URL как origin и выполните git push -u origin main.
 
-GitHub Actions проверяет main и pull requests. Если тариф позволяет Pages для закрытого репозитория, выберите Settings → Pages → GitHub Actions и создайте переменную репозитория PAGES_ENABLED со значением true. Запустите workflow вручную или отправьте коммит в main. Сайт Pages может быть публичным даже у закрытого репозитория. До включения проверьте аудиторию. Относительные пути поддерживают размещение в /music-loto/.
+GitHub Actions проверяет main и pull requests. Если тариф позволяет Pages для закрытого репозитория, выберите Settings → Pages → GitHub Actions в разделе Build and deployment → Source. Запустите workflow вручную или отправьте коммит в main. Сайт Pages может быть публичным даже у закрытого репозитория. До включения проверьте аудиторию. Относительные пути поддерживают размещение в /music-loto/.
 
 Pages обслуживает статическую часть. Для комнат задайте переменную Actions VITE_ROOM_SERVER с HTTPS-адресом отдельного сервера. Альтернатива — развернуть весь проект как один Node.js Web Service или Docker-контейнер на хостинге с поддержкой WebSocket. Команды сборки npm ci && npm run build, запуска npm start. Порт задаёт PORT, по умолчанию 3000. При раздельном размещении на сервере задайте CLIENT_ORIGIN равным origin клиента. Используйте один экземпляр.
 

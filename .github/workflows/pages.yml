@@ -29,7 +29,7 @@ jobs:
           path: dist
   deploy:
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event_name == 'workflow_dispatch' || github.event.repository.has_pages == true)
     runs-on: ubuntu-latest
     environment:
       name: github-pages
