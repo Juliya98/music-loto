@@ -1,0 +1,8 @@
+node_modules
+dist
+.env*
+test-results
+playwright-report
+*.wav
+*.m4a
+*.mp3
