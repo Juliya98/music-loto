@@ -5,9 +5,11 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3000",
     launchOptions: {
-      executablePath: existsSync("/usr/bin/chromium")
-        ? "/usr/bin/chromium"
-        : undefined,
+      executablePath: process.env.GITHUB_ACTIONS
+        ? "/usr/bin/google-chrome"
+        : existsSync("/usr/bin/chromium")
+          ? "/usr/bin/chromium"
+          : undefined,
     },
   },
   webServer: {
