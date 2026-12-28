@@ -1,0 +1,159 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (e) => {
+    throw e;
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") throw Error(m.text());
+  });
+  await page.goto("/");
+});
+test("real audio, pause, replay, history and recovery", async ({ page: p }) => {
+  await p.locator(".gold").click();
+  const audio = p.locator("audio");
+  await expect
+    .poll(() => audio.evaluate((x: HTMLAudioElement) => x.currentTime))
+    .toBeGreaterThan(0.25);
+  await p.getByLabel("Пауза").click();
+  await expect(audio).toHaveJSProperty("paused", true);
+  await p.getByLabel("Повтор").click();
+  await expect(audio).toHaveJSProperty("paused", false);
+  await p.getByRole("button", { name: "Проверить ЛОТО!" }).click();
+  await expect(p.getByText("Условие пока не выполнено")).toBeVisible();
+  await p.getByText("Следующая песня").click();
+  await expect(p.getByText("История · 2")).toBeVisible();
+  const title = await p.locator("h1").innerText();
+  await p.reload();
+  await expect(p.locator("h1")).toHaveText(title);
+  await expect(p.getByText("История · 2")).toBeVisible();
+});
+test("PDF, PNG and frozen pack", async ({ page: p }) => {
+  await p.locator(".hero").getByText("Скачать карточки").click();
+  await p.getByLabel("Количество").fill("2");
+  await p.getByText("Сгенерировать карточки").click();
+  const raw = await p.evaluate(() => JSON.parse(localStorage.pack).pack);
+  for (const [name, ext] of [
+    ["Скачать PDF", "pdf"],
+    ["PNG", "png"],
+  ]) {
+    const promise = p.waitForEvent("download");
+    await p.getByText(name, { exact: true }).click();
+    const d = await promise;
+    expect(d.suggestedFilename()).toContain(ext);
+    expect(readFileSync(await d.path()).length).toBeGreaterThan(5000);
+  }
+  await p.getByText("Начать игру").click();
+  await expect(p.getByText("Следующая песня")).toBeVisible();
+  expect(await p.evaluate(() => JSON.parse(localStorage.game).pack)).toEqual(
+    raw,
+  );
+});
+test("mobile, catalog navigation and long titles", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.getByPlaceholder("Поиск игр").fill("рок");
+  await p.locator(".cover").click();
+  await p.locator(".tracks summary").first().click();
+  await p
+    .getByLabel("Название", { exact: true })
+    .first()
+    .fill(
+      "Очень длинное название песни для проверки автоматических переносов и размера шрифта",
+    );
+  await p.getByText("Сгенерировать карточки").click();
+  await expect(p.locator(".preview")).toBeVisible();
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await p.getByText("Сохранить в мои игры").click();
+  await expect(p.getByText("Открыть")).toBeVisible();
+});
+test("missing and damaged files", async ({ page: p }) => {
+  const errors: string[] = [];
+  p.on("dialog", async (d) => {
+    errors.push(d.message());
+    await d.accept();
+  });
+  await p.getByText("Генератор карточек", { exact: true }).first().click();
+  await p.getByText(/Каталог хитов/).click();
+  await p.getByText("Выбрать хиты").click();
+  await p.getByText("Начать игру").click();
+  await expect.poll(() => errors.join()).toContain("Нет аудио");
+  await p.locator("input[multiple]").setInputFiles({
+    name: "bad.mp3",
+    mimeType: "audio/mpeg",
+    buffer: Buffer.from("bad"),
+  });
+  await expect.poll(() => errors.join()).toContain("повреждённые");
+});
+test("different clients receive unique cards, server rejects premature claims", async ({
+  page: p,
+  browser,
+}) => {
+  await p.locator(".gold").click();
+  await p.getByText("Создать комнату").click();
+  const code = await p.getByText(/^\d{6}$/).innerText();
+  for (const i of [1, 2]) {
+    const a = await browser.newPage();
+    await a.goto("/#join" + code);
+    await a.getByLabel("Имя").fill("Гость " + i);
+    await a.getByText("Получить карточку").click();
+    await expect(a.getByText("Карточка № " + i)).toBeVisible();
+    await a.getByText("ЛОТО!", { exact: true }).click();
+    await expect(a.getByText("Условие пока не выполнено")).toBeVisible();
+    await a.close();
+  }
+});
+test("guest reveal and real winning claim", async ({ page: p, browser }) => {
+  await p.locator(".hero [title]").click();
+  await p.getByLabel("Угадай мелодию").check();
+  await p.getByLabel("Условие победы").selectOption("4");
+  await p.getByLabel("Сколько клеток").fill("1");
+  await p.getByLabel("Поле").selectOption("6");
+  await p.getByText("Начать игру").click();
+  await expect(p.getByText("История · 1")).toBeVisible();
+  await p.getByLabel("Пауза").click();
+  const popup = p.waitForEvent("popup");
+  await p.getByText("Экран гостей").click();
+  const tv = await popup;
+  await expect(tv.getByText("Угадай мелодию")).toBeVisible();
+  await p.getByText("Раскрыть ответ").click();
+  const song = await p.locator("h1").innerText();
+  await expect(tv.getByText(song, { exact: true })).toBeVisible();
+  await p.getByText("Создать комнату").click();
+  const code = await p.getByText(/^\d{6}$/).innerText();
+  const a = await browser.newPage();
+  await a.goto("/#join" + code);
+  await a.getByLabel("Имя").fill("Анна");
+  await a.getByText("Получить карточку").click();
+  await a.getByText(song, { exact: true }).click();
+  await a.getByText("ЛОТО!", { exact: true }).click();
+  await expect(a.getByText("ЛОТО! Вы победили!")).toBeVisible();
+  await expect(tv.getByText("ЛОТО! № 1 Анна")).toBeVisible();
+  await a.close();
+});
+test("CSV and local audio survive reload", async ({ page: p }) => {
+  await p.getByText("Создать игру").click();
+  const files = p.locator("input[multiple]");
+  await files.setInputFiles({
+    name: "titles.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "title,artist\n" +
+        Array.from({ length: 9 }, (_, i) => i + ",Студия").join("\n"),
+    ),
+  });
+  await expect(p.getByText("Музыка · 9")).toBeVisible();
+  await p.getByText("Сгенерировать карточки").click();
+  const frozen = await p.evaluate(() => JSON.parse(localStorage.pack).pack);
+  await files.setInputFiles(
+    Array.from({ length: 9 }, (_, i) => "public/demo/" + i + ".mp3"),
+  );
+  await expect(p.getByText("1. 0 · Студия")).toBeVisible();
+  await p.reload();
+  expect(await p.evaluate(() => JSON.parse(localStorage.pack).pack)).toEqual(
+    frozen,
+  );
+  await p.getByText("Начать игру").click();
+  await expect(p.getByText("История · 1")).toBeVisible();
+});
