@@ -1,8 +1,10 @@
+import { curated } from "./catalog";
 export type Song = {
   id: string;
   title: string;
   artist: string;
   source?: string;
+  gain?: number;
   genre?: string;
   year?: string;
   category: string;
@@ -11,7 +13,7 @@ export type Song = {
   duration?: number;
 };
 export const themes =
-  "Новогоднее музыкальное лото 2027|Хиты 80-х|Хиты 90-х|Хиты 2000-х|Хиты 2010-х|Современные хиты|Русская поп-музыка|Русский рок|Зарубежные хиты|Кино и мультфильмы|Караоке-вечеринка|Дискотека поколений|Лото для корпоратива|Семейное лото|Своя музыкальная подборка".split(
+  "Новогоднее музыкальное лото 2027|Хиты 80-х|Хиты 90-х|Хиты 2000-х|Хиты 2010-х|Новые русские хиты|Русская поп-музыка|Русский рок|Мировой танцпол|Кино и мультфильмы|Караоке-вечеринка|Дискотека поколений|Корпоратив 25–55|Семейное лото|Своя музыкальная подборка".split(
     "|",
   );
 export const groups = [
@@ -43,16 +45,19 @@ const lists = [
   "Потолок ледяной|Зимняя сказка|Снегопад|С новым годом, крошка|Пока часы двенадцать бьют|Ой, снег-снежок|Синий иней|Снегири|Маленькой ёлочке холодно",
 ];
 export function library(t: number): Song[] {
-  return (t ? [t] : [0, 15, 16, 17, 18]).flatMap((n, i) =>
-    lists[n]
-      .split("|")
-      .filter(Boolean)
-      .map((title, j) => ({
-        id: n + "-" + j,
-        title,
-        artist: "",
-        category: t ? themes[t] : groups[i],
-      })),
+  return (
+    curated(t, themes[t]) ??
+    (t ? [t] : [0, 15, 16, 17, 18]).flatMap((n, i) =>
+      lists[n]
+        .split("|")
+        .filter(Boolean)
+        .map((title, j) => ({
+          id: n + "-" + j,
+          title,
+          artist: "",
+          category: t ? themes[t] : groups[i],
+        })),
+    )
   );
 }
 export function shuffle<T>(input: T[]) {

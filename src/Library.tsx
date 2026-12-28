@@ -1,11 +1,11 @@
+import { level, canonical } from "./audio";
 import { uniqueId } from "./model";
 import { useState } from "react";
 import Papa from "papaparse";
 import { set } from "idb-keyval";
 import { probe, url, type Setup } from "./model";
-import { demo, groups, library, type Song } from "./game";
-const key = (s: Song) =>
-  s.title.trim().toLowerCase() + "|" + s.artist.trim().toLowerCase();
+import { groups, library, type Song } from "./game";
+const key = (s: Song) => canonical(s.title) + "|" + canonical(s.artist);
 export function Library({
   p,
   edit,
@@ -16,6 +16,7 @@ export function Library({
   const [selected, choose] = useState(groups),
     [busy, wait] = useState(false),
     [src, play] = useState("");
+  const ready = p.songs.filter((x) => x.source);
   async function upload(files: File[], replace?: Song) {
     wait(true);
     const songs = p.songs.slice(),
@@ -40,14 +41,27 @@ export function Library({
             duration = await probe(u);
           URL.revokeObjectURL(u);
           const source = uniqueId();
-          await set(source, f);
-          const parts = f.name.replace(/\.[^.]+$/, "").split(" - "),
+          const parts = f.name
+              .replace(/\.[^.]+$/, "")
+              .replace(/^\d{1,2}\.\s+/, "")
+              .split(/\s+[-–—]\s+/),
             title = parts.pop()!;
+          const byTitle = songs.filter(
+            (s) => canonical(s.title) === canonical(title),
+          );
           const match =
             replace ||
-            songs.find(
-              (s) => !s.source && s.title.toLowerCase() === title.toLowerCase(),
-            );
+            byTitle.find(
+              (s) =>
+                parts.length &&
+                canonical(s.artist) === canonical(parts.join(" - ")),
+            ) ||
+            (byTitle.length === 1 ? byTitle[0] : undefined);
+          if (!replace && match?.source) {
+            errors.push(f.name);
+            continue;
+          }
+          await set(source, f);
           rows = [
             {
               ...match,
@@ -56,6 +70,7 @@ export function Library({
               artist: match?.artist || parts.join(" - "),
               source,
               duration,
+              gain: await level(f),
               category: match?.category || "Моя музыка",
             },
           ];
@@ -111,9 +126,6 @@ export function Library({
             >
               Выбрать хиты
             </button>
-            <button onClick={() => edit({ songs: demo(p.t) })}>
-              Вернуть демо
-            </button>
           </div>
           <small>Выбор заменит текущий список.</small>
         </details>
@@ -136,13 +148,57 @@ export function Library({
         Исполнитель - Название.mp3 или CSV с колонками title, artist. Файлы
         хранятся на устройстве.
       </small>
+      <div className="row">
+        {ready.length > 0 && ready.length < p.songs.length && (
+          <button
+            disabled={ready.length < p.size ** 2}
+            onClick={() => {
+              if (
+                confirm(
+                  "Оставить только загруженные песни? Карточки нужно будет создать заново.",
+                )
+              )
+                edit({ songs: ready });
+            }}
+          >
+            Оставить с аудио ({ready.length})
+          </button>
+        )}
+        {p.songs.length > 0 && (
+          <button
+            onClick={() => {
+              const blob = new Blob(
+                [
+                  "\ufeff",
+                  Papa.unparse(
+                    p.songs.map(({ title, artist }) => ({ title, artist })),
+                    { escapeFormulae: true },
+                  ),
+                ],
+                { type: "text/csv;charset=utf-8" },
+              );
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = p.name + ".csv";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            }}
+          >
+            Скачать список CSV
+          </button>
+        )}
+      </div>
+      <small>
+        Откройте песню, чтобы выбрать начало припева в секундах. При загрузке
+        громкие записи автоматически приглушаются.
+      </small>
       {src && <audio controls autoPlay src={src} />}
       <div className="tracks">
         {p.songs.map((s, i) => (
           <details key={s.id}>
             <summary>
-              {i + 1}. {s.title} ·{" "}
-              {s.source ? s.artist || "Аудио" : "Нет аудио"}
+              {i + 1}. {s.title} · {s.artist}
+              {s.source ? " ✓" : " · Нет аудио"}
             </summary>
             {(
               [

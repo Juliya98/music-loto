@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/manrope";
 import "./style.css";
-import { themes, shuffle } from "./game";
+import { themes, shuffle, library, demo } from "./game";
 import {
   setup,
   create,
@@ -46,14 +46,14 @@ const descriptions = [
   "Танцы под любимые кассеты",
   "Поп и R&B эпохи MTV",
   "Главные танцполы десятилетия",
-  "Звук сегодняшних вечеринок",
+  "Русскоязычные хиты последних лет · ANNA ASTI, Zivert, Ваня Дмитриенко",
   "Знакомые припевы",
   "Гитарные гимны",
-  "Мировые чарты",
+  "Зарубежные хиты и танцевальная поп-музыка · Dua Lipa, Sabrina Carpenter, David Guetta",
   "Мелодии с экрана",
   "Поём вместе",
   "Встреча разных эпох",
-  "Для всей команды",
+  "Для гостей от 25 до 55 лет · от ABBA и «Браво» до Мари Краймбрери",
   "Для детей и взрослых",
   "Соберите свой плейлист",
 ];
@@ -163,11 +163,23 @@ function App() {
       H(false);
     }
   }
+  function demoSetup() {
+    const a = {
+      ...setup(0),
+      name: "Демо · проверка звука",
+      songs: demo(0),
+      settings: { ...setup(0).settings, seconds: 10 },
+    };
+    edit(a);
+    go(1);
+  }
   function pick(t: number, action = "edit") {
-    const a = t === p.t ? p : setup(t),
-      b = t === p.t ? pack : null;
-    if (t !== p.t) edit(a);
-    if (action === "play") launch(a, b);
+    const reuse =
+      t === p.t && !p.songs.some((x) => x.source?.startsWith("./demo/"));
+    const a = reuse ? p : setup(t),
+      b = reuse ? pack : null;
+    if (!reuse) edit(a);
+    if (action === "play" && a.songs.every((s) => s.source)) launch(a, b);
     else {
       if (action === "print" && !b) prepare(a);
       go(1);
@@ -197,7 +209,7 @@ function App() {
             >
               <span className="tag">
                 <Music2 />
-                36 треков
+                {library(t).length} песен
               </span>
               <strong>{themes[t]}</strong>
             </button>
@@ -217,7 +229,7 @@ function App() {
             <div className="row">
               <button onClick={() => pick(t, "play")}>
                 <Play fill="currentColor" />
-                Начать игру
+                Выбрать песни
               </button>
               <button
                 aria-label="Скачать карточки"
@@ -242,8 +254,18 @@ function App() {
         i > 0 &&
         i < 14 &&
         (!filter ||
-          (filter === 1 ? i <= 5 : filter === 2 ? i > 5 && i <= 9 : i > 9)) &&
-        themes[i].toLowerCase().includes(search.toLowerCase()),
+          (filter === 1 ? i <= 4 : filter === 2 ? i > 4 && i <= 9 : i > 9)) &&
+        (
+          themes[i] +
+          " " +
+          descriptions[i] +
+          " " +
+          library(i)
+            .map((s) => s.artist + " " + s.title)
+            .join(" ")
+        )
+          .toLowerCase()
+          .includes(search.toLowerCase()),
     );
   return (
     <>
@@ -301,7 +323,7 @@ function App() {
               <div className="meta">
                 <span>
                   <Music2 />
-                  36 демотреков
+                  {library(0).length} песен
                 </span>
                 <span>
                   <Users />
@@ -309,7 +331,7 @@ function App() {
                 </span>
                 <span>
                   <Clock3 />
-                  10 с / трек
+                  20 с / трек
                 </span>
               </div>
               <div className="row">
@@ -319,7 +341,7 @@ function App() {
                   onClick={() => pick(0, "play")}
                 >
                   <Play fill="currentColor" />
-                  Начать игру
+                  Выбрать песни
                 </button>
                 <button onClick={() => pick(0, "print")}>
                   <Download />
@@ -354,22 +376,65 @@ function App() {
                 />
               </label>
             </div>
-            {ids.length ? tiles(ids) : <p>Игр не найдено</p>}
+            <div className="row intro">
+              <span>
+                В подборках — названия песен. Для игры добавьте свои записи.
+              </span>
+              <button onClick={demoSetup}>Демо без загрузки</button>
+            </div>
+            {ids.length ? (
+              tiles(
+                [5, 2, 3, 8, 12, 1, 4, 6, 7, 9, 10, 11, 13].filter((i) =>
+                  ids.includes(i),
+                ),
+              )
+            ) : (
+              <p>Игр не найдено</p>
+            )}
             <section className="row">
               <Ticket />
               Есть код комнаты?
               <button onClick={() => go(8)}>Войти в игру</button>
-              <small>
-                В готовых играх звучат оригинальные демофрагменты. Для хитов
-                добавьте свои файлы в настройках.
-              </small>
+              <small>Для хитов добавьте свои файлы в настройках.</small>
             </section>
           </>
         )}
         {page === 1 && (
           <>
             <h1>{p.name}</h1>
-            <p>{descriptions[p.t]}</p>
+            <p>
+              {p.songs.some((s) => s.source?.startsWith("./demo/"))
+                ? "Оригинальные фрагменты для проверки плеера"
+                : descriptions[p.t]}
+            </p>
+            {(!p.songs.length || p.songs.some((s) => !s.source)) && (
+              <div className="row intro">
+                <span>
+                  Аудио: {p.songs.filter((s) => s.source).length} из{" "}
+                  {p.songs.length} · для поля {p.size} × {p.size} нужно минимум{" "}
+                  {p.size ** 2}
+                </span>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    document
+                      .querySelector<HTMLInputElement>("input[multiple]")
+                      ?.click()
+                  }
+                >
+                  Добавить файлы
+                </button>
+                <button
+                  onClick={() =>
+                    document
+                      .querySelector(".tracks")
+                      ?.scrollIntoView({ block: "center" })
+                  }
+                >
+                  Список песен
+                </button>
+              </div>
+            )}
             <div className="row">
               <button
                 className="primary"
@@ -492,10 +557,10 @@ function App() {
                     {pack ? "Новый комплект" : "Сгенерировать карточки"}
                   </button>
                 </section>
-                <Library p={p} edit={edit} />
               </div>
               <div>
                 {pack && <Print key={pack.id} g={pack} />}
+                <Library key={p.t} p={p} edit={edit} />
                 <Rules
                   s={p.settings}
                   change={(settings) => edit({ settings })}

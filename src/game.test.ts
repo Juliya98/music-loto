@@ -41,3 +41,16 @@ it("simultaneous winners and staged prizes", () => {
     expect(wins(x, c.slice(0, 6), { ...defaults, rule: 5 }, 2)).toBe(false);
   }
 });
+import { library } from "./game";
+it.each([2, 3, 5, 8, 12])(
+  "curated theme %i has 50–100 unique attributed titles and no demo audio",
+  (t) => {
+    const songs = library(t);
+    expect(songs.length).toBeGreaterThanOrEqual(50);
+    expect(songs.length).toBeLessThanOrEqual(100);
+    expect(songs.every((x) => x.title && x.artist && !x.source)).toBe(true);
+    expect(new Set(songs.map((x) => x.title.toLowerCase())).size).toBe(
+      songs.length,
+    );
+  },
+);

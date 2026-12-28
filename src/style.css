@@ -727,3 +727,24 @@ summary {
     gap: 3px;
   }
 }
+.intro {
+  justify-content: space-between;
+  color: #c7bddb;
+  margin: 14px 0 20px;
+  font-size: 14px;
+}
+.intro button {
+  padding: 9px 14px;
+  color: #dac6ff;
+}
+.intro button.primary {
+  color: white;
+}
+@media (max-width: 740px) {
+  article .row button:first-child {
+    font-size: 11px;
+  }
+  .cover strong {
+    font-size: 18px;
+  }
+}

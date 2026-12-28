@@ -101,7 +101,7 @@ export function Host({
       a.currentTime = start;
     done.current = false;
     E("");
-    a.volume = volume;
+    a.volume = volume * (song.gain ?? 1);
     a.play().catch(() => E("Нажмите ▶ для запуска или проверьте файл"));
   }
   useEffect(() => {
@@ -232,6 +232,7 @@ export function Host({
                   });
                   a.volume =
                     volume *
+                    (song.gain ?? 1) *
                     (s.fade
                       ? Math.min(1, Math.max(0, end - a.currentTime))
                       : 1);
@@ -296,7 +297,7 @@ export function Host({
                 onChange={(e) => {
                   V(+e.target.value);
                   save("volume", +e.target.value);
-                  audio.current!.volume = +e.target.value;
+                  audio.current!.volume = +e.target.value * (song.gain ?? 1);
                 }}
               />
               <button onClick={() => update({ reveal: !g.reveal })}>

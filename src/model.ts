@@ -1,18 +1,10 @@
-import {
-  cards,
-  defaults,
-  demo,
-  library,
-  shuffle,
-  themes,
-  type Song,
-} from "./game";
+import { cards, defaults, library, shuffle, themes, type Song } from "./game";
 import { get } from "idb-keyval";
 export function setup(t = 0) {
   return {
     t,
     name: themes[t],
-    songs: t === 14 ? ([] as Song[]) : demo(t),
+    songs: library(t),
     known: library(t),
     size: 3,
     count: 20,
@@ -20,7 +12,7 @@ export function setup(t = 0) {
     artist: true,
     per: 2,
     logo: "",
-    settings: defaults,
+    settings: { ...defaults, seconds: 20 },
   };
 }
 export type Setup = ReturnType<typeof setup>;

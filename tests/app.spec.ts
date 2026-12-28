@@ -10,7 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 test("real audio, pause, replay, history and recovery", async ({ page: p }) => {
-  await p.locator(".gold").click();
+  await p.getByText("Демо без загрузки").click();
+  await p.getByText("Начать игру").click();
   const audio = p.locator("audio");
   await expect
     .poll(() => audio.evaluate((x: HTMLAudioElement) => x.currentTime))
@@ -29,7 +30,7 @@ test("real audio, pause, replay, history and recovery", async ({ page: p }) => {
   await expect(p.getByText("История · 2")).toBeVisible();
 });
 test("PDF, PNG and frozen pack", async ({ page: p }) => {
-  await p.locator(".hero").getByText("Скачать карточки").click();
+  await p.getByText("Демо без загрузки").click();
   await p.getByLabel("Количество").fill("2");
   await p.getByText("Сгенерировать карточки").click();
   const raw = await p.evaluate(() => JSON.parse(localStorage.pack).pack);
@@ -52,7 +53,7 @@ test("PDF, PNG and frozen pack", async ({ page: p }) => {
 test("mobile, catalog navigation and long titles", async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.getByPlaceholder("Поиск игр").fill("рок");
-  await p.locator(".cover").click();
+  await p.locator(".cover").filter({ hasText: "Русский рок" }).click();
   await p.locator(".tracks summary").first().click();
   await p
     .getByLabel("Название", { exact: true })
@@ -90,7 +91,8 @@ test("different clients receive unique cards, server rejects premature claims", 
   page: p,
   browser,
 }) => {
-  await p.locator(".gold").click();
+  await p.getByText("Демо без загрузки").click();
+  await p.getByText("Начать игру").click();
   await p.getByText("Создать комнату").click();
   const code = await p.getByText(/^\d{6}$/).innerText();
   for (const i of [1, 2]) {
@@ -105,7 +107,7 @@ test("different clients receive unique cards, server rejects premature claims", 
   }
 });
 test("guest reveal and real winning claim", async ({ page: p, browser }) => {
-  await p.locator(".hero [title]").click();
+  await p.getByText("Демо без загрузки").click();
   await p.getByLabel("Угадай мелодию").check();
   await p.getByLabel("Условие победы").selectOption("4");
   await p.getByLabel("Сколько клеток").fill("1");
@@ -149,11 +151,46 @@ test("CSV and local audio survive reload", async ({ page: p }) => {
   await files.setInputFiles(
     Array.from({ length: 9 }, (_, i) => "public/demo/" + i + ".mp3"),
   );
-  await expect(p.getByText("1. 0 · Студия")).toBeVisible();
+  await expect(p.getByText("1. 0 · Студия ✓")).toBeVisible();
   await p.reload();
   expect(await p.evaluate(() => JSON.parse(localStorage.pack).pack)).toEqual(
     frozen,
   );
   await p.getByText("Начать игру").click();
   await expect(p.getByText("История · 1")).toBeVisible();
+});
+test("new catalog search, attach real files and play a subset", async ({
+  page: p,
+}) => {
+  await p.getByPlaceholder("Поиск игр").fill("Sabrina Carpenter");
+  await p.locator(".cover").filter({ hasText: "Мировой танцпол" }).click();
+  await expect(p.locator("audio")).toHaveCount(0);
+  const names = await p.evaluate(() =>
+    JSON.parse(localStorage.draft)
+      .songs.slice(0, 9)
+      .map(
+        (s: { artist: string; title: string }) =>
+          s.artist + " - " + s.title + ".mp3",
+      ),
+  );
+  await p
+    .locator("input[multiple]")
+    .setInputFiles(
+      names.map((name: string, i: number) => ({
+        name,
+        mimeType: "audio/mpeg",
+        buffer: readFileSync("public/demo/" + i + ".mp3"),
+      })),
+    );
+  p.on("dialog", (d) => d.accept());
+  await p.getByText("Оставить с аудио (9)").click();
+  await p.getByText("Начать игру").click();
+  await expect(p.getByText("История · 1")).toBeVisible();
+  expect(
+    await p.evaluate(() =>
+      JSON.parse(localStorage.game).queue.every(
+        (x: { source: string }) => !x.source.includes("demo"),
+      ),
+    ),
+  ).toBe(true);
 });
