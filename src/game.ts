@@ -1,4 +1,4 @@
-import { curated } from "./catalog";
+import { curated } from "./catalog.ts";
 export type Song = {
   id: string;
   title: string;
