@@ -1,0 +1,43 @@
+import { it, expect } from "vitest";
+import { cards, wins, defaults, demo, shuffle } from "./game";
+const songs = demo(0),
+  c = "abcdefghi".split("");
+it.each([3, 4, 5, 6])("300 unique cards of size %i", (n) => {
+  const a = cards(songs, n, 300);
+  expect(new Set(a.map((x) => JSON.stringify(x))).size).toBe(300);
+  for (const card of a) {
+    expect(new Set(card).size).toBe(n * n);
+    expect(card.every((id) => songs.some((s) => s.id === id))).toBe(true);
+  }
+});
+it("validates input", () => {
+  expect(() => cards(songs.slice(0, 8), 3, 1)).toThrow();
+  expect(() => cards(songs, 3, 301)).toThrow();
+});
+it("shuffle preserves each song once", () => {
+  const q = shuffle(songs);
+  expect(new Set(q)).toEqual(new Set(songs));
+  expect(q).not.toEqual(songs);
+});
+it.each([
+  [0, "abc"],
+  [0, "adg"],
+  [0, "aei"],
+  [0, "ceg"],
+  [1, "abcdef"],
+  [2, "acgi"],
+  [3, "abcdefghi"],
+  [4, "abcde"],
+  [5, "abc"],
+] as const)("rule %i checks %s", (rule, ids) => {
+  expect(wins(c, ids.split(""), { ...defaults, rule })).toBe(true);
+  expect(wins(c, ids.slice(1).split(""), { ...defaults, rule })).toBe(false);
+});
+it("rejects disabled diagonal", () =>
+  expect(wins(c, ["a", "e", "i"], { ...defaults, d: false })).toBe(false));
+it("simultaneous winners and staged prizes", () => {
+  for (const x of [c, c.slice().reverse()]) {
+    expect(wins(x, c.slice(0, 6), { ...defaults, rule: 5 }, 1)).toBe(true);
+    expect(wins(x, c.slice(0, 6), { ...defaults, rule: 5 }, 2)).toBe(false);
+  }
+});
