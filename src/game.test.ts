@@ -54,3 +54,23 @@ it.each([2, 3, 5, 8, 12])(
     );
   },
 );
+import { playlistLink, parseTitles, lookup } from "./external";
+it("accepts Yandex public playlist paths and removes query parameters", () => {
+  expect(
+    playlistLink(
+      "https://music.yandex.ru/users/test/playlists/17?utm_source=abc",
+    ),
+  ).toBe("https://music.yandex.ru/users/test/playlists/17");
+  expect(playlistLink("https://music.yandex.ru/playlists/lk.abc")).toBeTruthy();
+  for (const x of [
+    "https://music.yandex.ru.evil.org/playlists/1",
+    "javascript:alert(1)",
+    "http://music.yandex.ru/playlists/3",
+  ])
+    expect(playlistLink(x)).toBe("");
+});
+it("import deduplicates titles while retaining distinct artists", () => {
+  const songs = parseTitles("1. Один — Хит\nОдин - Хит\nДва\tХит\n");
+  expect(songs).toHaveLength(2);
+  expect(new URL(lookup(songs[0])).searchParams.get("text")).toBe("Один Хит");
+});

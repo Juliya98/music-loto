@@ -748,3 +748,73 @@ summary {
     font-size: 18px;
   }
 }
+.source {
+  background: linear-gradient(115deg, #231e33, #191624);
+}
+.source h2 {
+  margin-top: 0;
+  font-size: 21px;
+}
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.modes button[aria-pressed="true"] {
+  background: #743fe6;
+  border-color: #a47aff;
+}
+.modes button:last-child[aria-pressed="true"],
+button.gold {
+  background: #ffda50;
+  color: #201522;
+}
+.source label {
+  flex: 1;
+  min-width: min(100%, 290px);
+}
+.source textarea {
+  width: 100%;
+  padding: 14px;
+  background: #100e18;
+  border-radius: 12px;
+}
+.source p {
+  max-width: 84ch;
+}
+.tracks button {
+  width: 100%;
+  margin: 5px 0;
+  justify-content: start;
+  text-align: left;
+}
+@media (max-width: 540px) {
+  .modes button {
+    font-size: 12px;
+    padding: 10px 8px;
+    gap: 5px;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+.source .row label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.source .row input {
+  width: 100%;
+  font-size: 16px;
+}
+.source .row {
+  align-items: end;
+}
+.source .row a {
+  min-height: 44px;
+}
+.modes button {
+  transition:
+    transform 0.15s,
+    filter 0.15s;
+}

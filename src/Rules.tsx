@@ -1,9 +1,11 @@
 import { rules, type Settings } from "./game";
 export function Rules({
   s,
+  external,
   change,
 }: {
   s: Settings;
+  external?: boolean;
   change: (v: Settings) => void;
 }) {
   return (
@@ -38,6 +40,7 @@ export function Rules({
       {s.rule === 5 && <p>Одна линия → Две линии → Полная карточка</p>}
       {(["h", "v", "d", "guess", "auto", "fade"] as const).map(
         (k, i) =>
+          (!external || i < 4) &&
           (i > 2 || [0, 1, 5].includes(s.rule)) && (
             <label key={k}>
               <input
@@ -62,28 +65,30 @@ export function Rules({
           ),
       )}
       <label>
-        Фрагмент
+        {external ? "Таймер ответа" : "Фрагмент"}
         <select
           value={s.seconds}
           onChange={(e) => change({ ...s, seconds: +e.target.value })}
         >
           {[0, 10, 15, 20, 30, 45, 60].map((n) => (
             <option value={n} key={n}>
-              {n ? n + " с" : "Весь трек"}
+              {n ? n + " с" : external ? "Без таймера" : "Весь трек"}
             </option>
           ))}
         </select>
       </label>
-      <label>
-        Старт фрагмента, с
-        <input
-          type="number"
-          value={s.offset}
-          onChange={(e) =>
-            change({ ...s, offset: Math.max(0, +e.target.value) })
-          }
-        />
-      </label>
+      {!external && (
+        <label>
+          Старт фрагмента, с
+          <input
+            type="number"
+            value={s.offset}
+            onChange={(e) =>
+              change({ ...s, offset: Math.max(0, +e.target.value) })
+            }
+          />
+        </label>
+      )}
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { Source } from "./Source";
+import { playlistLink } from "./external";
 import { uniqueId } from "./model";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -92,7 +94,9 @@ function App() {
     if (
       pack &&
       unchanged &&
-      Object.keys(v).every((k) => ["settings", "per", "songs"].includes(k))
+      Object.keys(v).every((k) =>
+        ["settings", "per", "songs", "external", "playlist"].includes(k),
+      )
     ) {
       const b = { ...pack, ...v };
       B(b);
@@ -134,25 +138,30 @@ function App() {
     try {
       if (a.settings.min > a.size ** 2 && a.settings.rule === 4)
         throw Error("Слишком много клеток для победы");
-      for (const x of a.songs) {
-        if (!x.source) throw Error("Нет аудио: " + x.title);
-        if (!x.source.startsWith("./demo/")) {
-          const u = await url(x);
-          await probe(u);
-          URL.revokeObjectURL(u);
+      if (a.external && a.playlist && !playlistLink(a.playlist))
+        throw Error("Исправьте ссылку на плейлист или очистите поле");
+      if (!a.external)
+        for (const x of a.songs) {
+          if (!x.source) throw Error("Нет аудио: " + x.title);
+          if (!x.source.startsWith("./demo/")) {
+            const u = await url(x);
+            await probe(u);
+            URL.revokeObjectURL(u);
+          }
+          const start = x.start || a.settings.offset;
+          if (
+            a.settings.seconds &&
+            ((x.duration && start >= x.duration) || (x.end && x.end <= start))
+          )
+            throw Error("Проверьте фрагмент: " + x.title);
         }
-        const start = x.start || a.settings.offset;
-        if (
-          a.settings.seconds &&
-          ((x.duration && start >= x.duration) || (x.end && x.end <= start))
-        )
-          throw Error("Проверьте фрагмент: " + x.title);
-      }
       session({
         ...g,
+        external: a.external,
+        playlist: a.external ? playlistLink(a.playlist) : "",
         queue: shuffle(a.songs),
         settings: a.settings,
-        reveal: !a.settings.guess,
+        reveal: !a.external && !a.settings.guess,
         id: uniqueId(),
       });
       go(6);
@@ -378,7 +387,7 @@ function App() {
             </div>
             <div className="row intro">
               <span>
-                В подборках — названия песен. Для игры добавьте свои записи.
+                Играйте дома с Яндекс Музыкой или загрузите свои записи.
               </span>
               <button onClick={demoSetup}>Демо без загрузки</button>
             </div>
@@ -395,7 +404,6 @@ function App() {
               <Ticket />
               Есть код комнаты?
               <button onClick={() => go(8)}>Войти в игру</button>
-              <small>Для хитов добавьте свои файлы в настройках.</small>
             </section>
           </>
         )}
@@ -407,34 +415,38 @@ function App() {
                 ? "Оригинальные фрагменты для проверки плеера"
                 : descriptions[p.t]}
             </p>
-            {(!p.songs.length || p.songs.some((s) => !s.source)) && (
-              <div className="row intro">
-                <span>
-                  Аудио: {p.songs.filter((s) => s.source).length} из{" "}
-                  {p.songs.length} · для поля {p.size} × {p.size} нужно минимум{" "}
-                  {p.size ** 2}
-                </span>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    document
-                      .querySelector<HTMLInputElement>("input[multiple]")
-                      ?.click()
-                  }
-                >
-                  Добавить файлы
-                </button>
-                <button
-                  onClick={() =>
-                    document
-                      .querySelector(".tracks")
-                      ?.scrollIntoView({ block: "center" })
-                  }
-                >
-                  Список песен
-                </button>
-              </div>
+            {!p.songs.some((x) => x.source?.startsWith("./demo/")) && (
+              <Source key={p.t} p={p} edit={edit} />
             )}
+            {!p.external &&
+              (!p.songs.length || p.songs.some((s) => !s.source)) && (
+                <div className="row intro">
+                  <span>
+                    Аудио: {p.songs.filter((s) => s.source).length} из{" "}
+                    {p.songs.length} · для поля {p.size} × {p.size} нужно
+                    минимум {p.size ** 2}
+                  </span>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      document
+                        .querySelector<HTMLInputElement>("input[multiple]")
+                        ?.click()
+                    }
+                  >
+                    Добавить файлы
+                  </button>
+                  <button
+                    onClick={() =>
+                      document
+                        .querySelector(".tracks")
+                        ?.scrollIntoView({ block: "center" })
+                    }
+                  >
+                    Список песен
+                  </button>
+                </div>
+              )}
             <div className="row">
               <button
                 className="primary"
@@ -562,6 +574,7 @@ function App() {
                 {pack && <Print key={pack.id} g={pack} />}
                 <Library key={p.t} p={p} edit={edit} />
                 <Rules
+                  external={p.external}
                   s={p.settings}
                   change={(settings) => edit({ settings })}
                 />
@@ -608,8 +621,9 @@ function App() {
             <h1>Как играть</h1>
             <h2>1. Выберите музыку</h2>
             <p>
-              Запустите демоигру или откройте обложку и добавьте собственные
-              записи. В «Угадай мелодию» название скрыто до конца фрагмента.
+              Для дома выберите Яндекс Музыку и вручную подтверждайте сыгранные
+              песни. Для автоматической игры добавьте свои записи. В «Угадай
+              мелодию» название скрыто до конца фрагмента.
             </p>
             <h2>2. Раздайте карточки</h2>
             <p>

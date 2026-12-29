@@ -3,6 +3,8 @@ import { get } from "idb-keyval";
 export function setup(t = 0) {
   return {
     t,
+    external: false,
+    playlist: "",
     name: themes[t],
     songs: library(t),
     known: library(t),

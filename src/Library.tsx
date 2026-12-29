@@ -130,26 +130,30 @@ export function Library({
           <small>Выбор заменит текущий список.</small>
         </details>
       )}
-      <label className="upload">
-        {busy ? "Проверяем…" : "＋ Добавить аудио или CSV"}
-        <input
-          hidden
-          disabled={busy}
-          type="file"
-          multiple
-          accept="audio/*,.csv,.m4a"
-          onChange={(e) => {
-            upload(Array.from(e.target.files!));
-            e.target.value = "";
-          }}
-        />
-      </label>
-      <small>
-        Исполнитель - Название.mp3 или CSV с колонками title, artist. Файлы
-        хранятся на устройстве.
-      </small>
+      {!p.external && (
+        <>
+          <label className="upload">
+            {busy ? "Проверяем…" : "＋ Добавить аудио или CSV"}
+            <input
+              hidden
+              disabled={busy}
+              type="file"
+              multiple
+              accept="audio/*,.csv,.m4a"
+              onChange={(e) => {
+                upload(Array.from(e.target.files!));
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <small>
+            Исполнитель - Название.mp3 или CSV с колонками title, artist. Файлы
+            хранятся на устройстве.
+          </small>
+        </>
+      )}
       <div className="row">
-        {ready.length > 0 && ready.length < p.songs.length && (
+        {!p.external && ready.length > 0 && ready.length < p.songs.length && (
           <button
             disabled={ready.length < p.size ** 2}
             onClick={() => {
@@ -188,17 +192,19 @@ export function Library({
           </button>
         )}
       </div>
-      <small>
-        Откройте песню, чтобы выбрать начало припева в секундах. При загрузке
-        громкие записи автоматически приглушаются.
-      </small>
-      {src && <audio controls autoPlay src={src} />}
+      {!p.external && (
+        <small>
+          Откройте песню, чтобы выбрать начало припева в секундах. При загрузке
+          громкие записи автоматически приглушаются.
+        </small>
+      )}
+      {!p.external && src && <audio controls autoPlay src={src} />}
       <div className="tracks">
         {p.songs.map((s, i) => (
           <details key={s.id}>
             <summary>
               {i + 1}. {s.title} · {s.artist}
-              {s.source ? " ✓" : " · Нет аудио"}
+              {p.external ? "" : s.source ? " ✓" : " · Нет аудио"}
             </summary>
             {(
               [
@@ -211,7 +217,7 @@ export function Library({
                 "end",
               ] as const
             ).map((k, j) => (
-              <label key={k}>
+              <label hidden={p.external && j > 4} key={k}>
                 {
                   [
                     "Название",
@@ -244,12 +250,12 @@ export function Library({
               </label>
             ))}
             <div className="row">
-              {s.source && (
+              {!p.external && s.source && (
                 <button onClick={async () => play(await url(s))}>
                   ▶ {Math.round(s.duration || 0)} с
                 </button>
               )}
-              <label className="upload">
+              <label hidden={p.external} className="upload">
                 Заменить
                 <input
                   hidden

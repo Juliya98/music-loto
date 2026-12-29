@@ -173,15 +173,13 @@ test("new catalog search, attach real files and play a subset", async ({
           s.artist + " - " + s.title + ".mp3",
       ),
   );
-  await p
-    .locator("input[multiple]")
-    .setInputFiles(
-      names.map((name: string, i: number) => ({
-        name,
-        mimeType: "audio/mpeg",
-        buffer: readFileSync("public/demo/" + i + ".mp3"),
-      })),
-    );
+  await p.locator("input[multiple]").setInputFiles(
+    names.map((name: string, i: number) => ({
+      name,
+      mimeType: "audio/mpeg",
+      buffer: readFileSync("public/demo/" + i + ".mp3"),
+    })),
+  );
   p.on("dialog", (d) => d.accept());
   await p.getByText("Оставить с аудио (9)").click();
   await p.getByText("Начать игру").click();
@@ -193,4 +191,46 @@ test("new catalog search, attach real files and play a subset", async ({
       ),
     ),
   ).toBe(true);
+});
+test("external playback is confirmed by host and never streams in the game", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 850 });
+  await p.locator(".cover").first().click();
+  await p.getByRole("button", { name: "Яндекс Музыка" }).click();
+  await p
+    .getByLabel("Ссылка на плейлист")
+    .fill("https://music.yandex.ru/users/test/playlists/17");
+  await p.getByText("Вставить список песен").click();
+  await p
+    .locator("textarea")
+    .fill(
+      Array.from({ length: 10 }, (_, i) => "Группа — Песня " + i).join("\n"),
+    );
+  p.on("dialog", (d) => d.accept());
+  await p.getByText(/Использовать список/).click();
+  await p.getByLabel("Угадай мелодию").check();
+  await p.getByText("Начать игру").click();
+  await expect(p.locator("audio")).toHaveCount(0);
+  await expect(p.getByText("История · 0")).toBeVisible();
+  await expect(p.getByText("Плейлист", { exact: true })).toHaveAttribute(
+    "href",
+    "https://music.yandex.ru/users/test/playlists/17",
+  );
+  await p.getByText("Звучит другая песня?").click();
+  await p.locator(".tracks button").first().click();
+  await p.getByText("Песня звучит").click();
+  await expect(p.getByText("История · 1")).toBeVisible();
+  expect(await p.evaluate(() => JSON.parse(localStorage.screen).song)).toBe("");
+  await p.getByText("Раскрыть ответ").click();
+  await expect
+    .poll(() => p.evaluate(() => JSON.parse(localStorage.screen).song))
+    .toMatch(/Песня/);
+  await p.getByText("Следующая песня").click();
+  await p.reload();
+  await expect(p.getByText("История · 1")).toBeVisible();
+  await expect(p.getByText("Песня звучит")).toBeVisible();
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
 });
