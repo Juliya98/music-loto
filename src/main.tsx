@@ -1,6 +1,8 @@
+import { clubCards } from "./clubCards";
+import { Pocket } from "./Ticket";
 import { Source } from "./Source";
 import { playlistLink } from "./external";
-import { uniqueId } from "./model";
+import { clubSetup, uniqueId } from "./model";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -162,6 +164,7 @@ function App() {
         queue: shuffle(a.songs),
         settings: a.settings,
         reveal: !a.external && !a.settings.guess,
+        ticketId: g.ticketId || g.id,
         id: uniqueId(),
       });
       go(6);
@@ -172,6 +175,24 @@ function App() {
       H(false);
     }
   }
+  function preset() {
+    const a = clubSetup();
+    const fixed = {
+      ...create(a),
+      ticketId: "club2027set1",
+      pack: clubCards.map((row) => Array.from(row, (i) => "club" + i)),
+    };
+    edit(a);
+    B(fixed);
+    save("pack", fixed);
+    go(1);
+  }
+  useEffect(() => {
+    if (location.hash === "#club20") {
+      history.replaceState(null, "", location.pathname);
+      preset();
+    }
+  }, []);
   function demoSetup() {
     const a = {
       ...setup(0),
@@ -385,6 +406,24 @@ function App() {
                 />
               </label>
             </div>
+            <div className="night">
+              <div>
+                <b>Ночной танцпол</b>
+                <div>9 оригинальных треков · 3 × 3 · без загрузки</div>
+              </div>
+              <button
+                onClick={() => {
+                  if (p.songs[0]?.id !== "club0") {
+                    preset();
+                    return;
+                  }
+                  go(1);
+                }}
+              >
+                <Play fill="currentColor" />
+                Открыть игру
+              </button>
+            </div>
             <div className="row intro">
               <span>
                 Играйте дома с Яндекс Музыкой или загрузите свои записи.
@@ -410,10 +449,23 @@ function App() {
         {page === 1 && (
           <>
             <h1>{p.name}</h1>
+            {p.songs[0]?.id === "club0" && (
+              <p>
+                {pack?.ticketId === "club2027set1" ? (
+                  "Стандартный комплект · 20 билетов"
+                ) : (
+                  <button onClick={preset}>
+                    Вернуть стандартные 20 билетов
+                  </button>
+                )}
+              </p>
+            )}
             <p>
-              {p.songs.some((s) => s.source?.startsWith("./demo/"))
-                ? "Оригинальные фрагменты для проверки плеера"
-                : descriptions[p.t]}
+              {p.songs[0]?.id === "club0"
+                ? "Мини-игра · 9 инструментальных треков по 24 секунды. Рекомендуем играть на одну или две линии."
+                : p.songs.some((s) => s.source?.startsWith("./demo/"))
+                  ? "Оригинальные фрагменты для проверки плеера"
+                  : descriptions[p.t]}
             </p>
             {!p.songs.some((x) => x.source?.startsWith("./demo/")) && (
               <Source key={p.t} p={p} edit={edit} />
@@ -628,8 +680,8 @@ function App() {
             <h2>2. Раздайте карточки</h2>
             <p>
               Создайте комплект и распечатайте PDF. Не меняйте его после печати.
-              Для игры на телефонах откройте комнату в панели ведущего и
-              покажите QR-код.
+              Для игры на телефонах раздайте каждому свой QR-код с билета или из
+              раздела «Электронная карточка». Один номер — одному игроку.
             </p>
             <h2>3. Слушайте и отмечайте</h2>
             <p>
@@ -669,4 +721,15 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+function renderPage() {
+  root.render(
+    location.hash.startsWith("#card/") ? (
+      <Pocket key={location.hash} />
+    ) : (
+      <App />
+    ),
+  );
+}
+window.addEventListener("hashchange", renderPage);
+renderPage();

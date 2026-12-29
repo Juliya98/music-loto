@@ -234,3 +234,45 @@ test("external playback is confirmed by host and never streams in the game", asy
     390,
   );
 });
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
+test("printed QR opens the exact matching mobile card and retains taps", async ({
+  page: p,
+  browser,
+}) => {
+  await p.locator(".night button").click();
+  const src = await p.locator(".preview").getAttribute("src");
+  const png = PNG.sync.read(Buffer.from(src!.split(",")[1], "base64"));
+  const link = jsQR(
+    new Uint8ClampedArray(png.data),
+    png.width,
+    png.height,
+  )!.data;
+  await p.locator(".ticketQR summary").click();
+  expect(await p.getByText("Открыть поле").getAttribute("href")).toEqual(link);
+  const phone = await browser.newPage({
+    viewport: { width: 375, height: 812 },
+  });
+  await phone.goto(link);
+  const titles = await p.evaluate(() => {
+    const a = JSON.parse(localStorage.pack);
+    return a.pack[0].map(
+      (id: string) => a.songs.find((s: { id: string }) => s.id === id).title,
+    );
+  });
+  await expect(phone.locator(".pocketGrid span")).toHaveText(titles);
+  await phone.locator(".pocketGrid button").first().click();
+  await phone.reload();
+  await expect(phone.locator("[aria-pressed=true]")).toHaveCount(1);
+  await p.getByText("→", { exact: true }).click();
+  const second = await p.getByText("Открыть поле").getAttribute("href");
+  expect(second).not.toEqual(link);
+  await phone.goto(second!);
+  await expect(phone.locator("[aria-pressed=true]")).toHaveCount(0);
+  await p.getByText("Начать игру").click();
+  await expect(p.getByText("История · 1")).toBeVisible();
+  await p.getByText("Карточки игры").click();
+  await p.locator(".ticketQR summary").click();
+  expect(await p.getByText("Открыть поле").getAttribute("href")).toEqual(link);
+  await phone.close();
+});

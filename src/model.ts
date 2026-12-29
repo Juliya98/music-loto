@@ -28,6 +28,7 @@ export function create(p: Setup) {
     heard: [] as string[],
     prizes: [] as string[],
     reveal: !p.settings.guess,
+    ticketId: uniqueId(),
     id: uniqueId(),
   };
 }
@@ -61,4 +62,30 @@ export function uniqueId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
     v.toString(16).padStart(2, "0"),
   ).join("");
+}
+export function clubSetup() {
+  const base = setup(14);
+  return {
+    ...base,
+    name: "Ночной танцпол",
+    songs: [
+      "Зеркальный шар",
+      "Неоновый рассвет",
+      "Лунная волна",
+      "Пульс города",
+      "Высота",
+      "Тёплый ветер",
+      "После полуночи",
+      "Электричество",
+      "На орбите",
+    ].map((title, i) => ({
+      id: "club" + i,
+      title,
+      artist: "Loto Studio",
+      category: "Ночной танцпол",
+      source: "./demo/club/" + i + ".mp3",
+      duration: 24,
+    })),
+    settings: { ...base.settings, seconds: 0 },
+  };
 }

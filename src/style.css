@@ -818,3 +818,113 @@ button.gold {
     transform 0.15s,
     filter 0.15s;
 }
+.pocket {
+  max-width: 760px;
+  padding: 12px 0 42px;
+}
+.pocket .row {
+  font-weight: 750;
+  color: #c3a6ff;
+}
+.pocket .row b {
+  margin-left: auto;
+  background: #5733a2;
+  color: white;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 20px;
+}
+.pocket h1 {
+  font-size: clamp(23px, 6vw, 35px);
+}
+.pocketGrid {
+  display: grid;
+  gap: 5px;
+}
+.pocketGrid button {
+  min-height: clamp(90px, 13svh, 150px);
+  padding: 14px 4px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.24;
+  font-size: clamp(13px, 3.8vw, 22px);
+  background: #241e34;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+  transform: none;
+}
+.pocketGrid span,
+.pocketGrid small {
+  width: 100%;
+  margin: 0;
+}
+.pocketGrid small {
+  font-weight: 500;
+  line-height: 1.2;
+}
+.pocketGrid button[aria-pressed="true"] {
+  background: #5530a7;
+  border-color: #c49bff;
+}
+.pocketGrid button[aria-pressed="true"] small {
+  color: white;
+}
+.pocketGrid svg {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 15px;
+  height: 15px;
+  color: #a1ffcc;
+}
+.pocket progress {
+  flex: 1;
+  accent-color: #a380ff;
+}
+.size5 button,
+.size6 button {
+  font-size: clamp(10px, 2.7vw, 17px);
+  padding: 16px 2px 6px;
+  border-radius: 8px;
+}
+.size6 {
+  gap: 3px;
+}
+.ticketQR svg {
+  display: block;
+  width: min(100%, 350px);
+  height: auto;
+  margin: 20px auto;
+  background: #fff;
+  border-radius: 12px;
+}
+.ticketQR summary {
+  color: #d7baff;
+}
+.night {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background:
+    linear-gradient(100deg, #33175a, #160d33aa),
+    url(/3.webp) center 44% / cover;
+  border-radius: 20px;
+  padding: 24px;
+  color: #e5d6ff;
+}
+.night b {
+  display: block;
+  color: white;
+  font-size: 25px;
+  letter-spacing: -0.04em;
+  margin-bottom: 4px;
+}
+.night button {
+  color: #281538;
+  background: #f4eaff;
+}

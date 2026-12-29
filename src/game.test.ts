@@ -74,3 +74,16 @@ it("import deduplicates titles while retaining distinct artists", () => {
   expect(songs).toHaveLength(2);
   expect(new URL(lookup(songs[0])).searchParams.get("text")).toBe("Один Хит");
 });
+import { ticketLink, parseTicket } from "./ticket";
+import { create, setup } from "./model";
+it.each([3, 4, 5, 6])("phone and paper agree for size %i", (size) => {
+  const g = create({ ...setup(5), size });
+  const url = new URL(ticketLink(g, 1, "https://example.org/music-loto/"));
+  expect(parseTicket(url.hash)?.cells).toEqual(
+    g.pack[1].map((id) => {
+      const s = g.songs.find((x) => x.id === id)!;
+      return [s.title, s.artist];
+    }),
+  );
+  expect(parseTicket("#card/invalid")).toBeNull();
+});
